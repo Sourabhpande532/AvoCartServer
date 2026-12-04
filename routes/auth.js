@@ -6,6 +6,8 @@ const passport = require('passport');
 const User = require('../model/User');
 require('dotenv').config();
 
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/;
+
 const signToken = (user) =>
   jwt.sign(
     { userId: user._id, email: user.email, name: user.name, isGuest: user.isGuest },
@@ -16,10 +18,15 @@ const signToken = (user) =>
 // ─── SIGN UP ────
 router.post('/signup', async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const name = (req.body?.name || '').trim();
+    const email = (req.body?.email || '').trim();
+    const password = req.body?.password || '';
 
     if (!name || !email || !password)
       return res.status(400).json({ success: false, message: 'All fields are required.' });
+
+    if (!EMAIL_REGEX.test(email))
+      return res.status(400).json({ success: false, message: 'Please enter a valid email address (e.g. name@example.com).' });
 
     const existing = await User.findOne({ email });
     if (existing)
@@ -43,10 +50,14 @@ router.post('/signup', async (req, res) => {
 // ─── SIGN IN ───
 router.post('/signin', async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = (req.body?.email || '').trim();
+    const password = req.body?.password || '';
 
     if (!email || !password)
       return res.status(400).json({ success: false, message: 'Email and password are required.' });
+
+    if (!EMAIL_REGEX.test(email))
+      return res.status(400).json({ success: false, message: 'Please enter a valid email address (e.g. name@example.com).' });
 
     const user = await User.findOne({ email });
     if (!user || !user.password)
