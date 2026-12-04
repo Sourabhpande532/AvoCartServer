@@ -22,7 +22,7 @@ const corsOption = {
     const isAllowed = allowedOrigins.some(allowed => {
       if (!allowed) return false;
       return origin === allowed || origin.replace(/\/$/, "") === allowed.replace(/\/$/, "");
-    }) || origin.endsWith(".vercel.app");
+    }) || origin.endsWith(".vercel.app") || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
     if (isAllowed) {
       callback(null, true);
@@ -34,8 +34,8 @@ const corsOption = {
   optionsSuccessStatus: 200,
 };
 
-app.use(express.json());
 app.use(cors(corsOption));
+app.use(express.json());
 
 // Database connection middleware for serverless invocations
 app.use(async (req, res, next) => {
