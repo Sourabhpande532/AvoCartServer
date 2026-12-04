@@ -7,6 +7,30 @@ const User = require('../model/User');
 require('dotenv').config();
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@(?:[a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}$/;
+const ALLOWED_TLDS = new Set([
+  'com', 'in', 'org', 'net', 'edu', 'gov', 'io',
+  'co.in', 'co.uk', 'ac.in', 'org.in', 'edu.in',
+  'ai', 'dev', 'app', 'me', 'info', 'biz',
+  'us', 'uk', 'ca', 'au', 'de', 'fr', 'jp',
+  'tech', 'store', 'online',
+]);
+
+const getEmailValidationError = (email) => {
+  if (!EMAIL_REGEX.test(email)) {
+    return 'Please enter a valid email address (e.g. name@example.com).';
+  }
+  const domain = email.split('@')[1]?.toLowerCase() || '';
+  if (domain.startsWith('gmail.') && domain !== 'gmail.com') {
+    return 'Please enter a valid Gmail address (e.g. name@gmail.com).';
+  }
+  const parts = domain.split('.');
+  const singleTld = parts[parts.length - 1];
+  const doubleTld = parts.length >= 3 ? parts.slice(-2).join('.') : '';
+  if (!ALLOWED_TLDS.has(doubleTld) && !ALLOWED_TLDS.has(singleTld)) {
+    return 'Please enter an email with a valid domain extension (e.g. .com, .in, .org).';
+  }
+  return '';
+};
 
 const signToken = (user) =>
   jwt.sign(
@@ -25,8 +49,9 @@ router.post('/signup', async (req, res) => {
     if (!name || !email || !password)
       return res.status(400).json({ success: false, message: 'All fields are required.' });
 
-    if (!EMAIL_REGEX.test(email))
-      return res.status(400).json({ success: false, message: 'Please enter a valid email address (e.g. name@example.com).' });
+    const emailError = getEmailValidationError(email);
+    if (emailError)
+      return res.status(400).json({ success: false, message: emailError });
 
     const existing = await User.findOne({ email });
     if (existing)
@@ -56,8 +81,9 @@ router.post('/signin', async (req, res) => {
     if (!email || !password)
       return res.status(400).json({ success: false, message: 'Email and password are required.' });
 
-    if (!EMAIL_REGEX.test(email))
-      return res.status(400).json({ success: false, message: 'Please enter a valid email address (e.g. name@example.com).' });
+    const emailError = getEmailValidationError(email);
+    if (emailError)
+      return res.status(400).json({ success: false, message: emailError });
 
     const user = await User.findOne({ email });
     if (!user || !user.password)
